@@ -22,33 +22,49 @@ dados = tabela.iloc[1:].reset_index(drop=True)
 anos = dados.iloc[:, 0].astype(int)
 cores = plt.colormaps['tab10'].colors
 
-fig, ax = plt.subplots(figsize=(12, 7))
-for indice, categoria in enumerate(categorias):
-    ax.plot(
-        anos,
-        dados.iloc[:, indice + 1],
-        color=cores[indice],
-        marker='o',
-        linewidth=2,
-        label=categoria,
-    )
+# fig, ax = plt.subplots(figsize=(12, 7))
+# for indice, categoria in enumerate(categorias):
+#     ax.plot(
+#         anos,
+#         dados.iloc[:, indice + 1],
+#         color=cores[indice],
+#         marker='o',
+#         linewidth=2,
+#         label=categoria,
+#     )
 
 totais_por_raca = dados.iloc[:, 1:-1].sum()
-fig_acumulado, ax_acumulado = plt.subplots(figsize=(13, 7))
-barras_acumulado = ax_acumulado.bar(
-    categorias,
-    totais_por_raca.values,
-    color=cores[:len(categorias)],
-)
-rotulos_acumulados = [f'{valor:,.0f}'.replace(',', '.') for valor in totais_por_raca]
-ax_acumulado.bar_label(barras_acumulado, labels=rotulos_acumulados, padding=4)
-ax_acumulado.set_title(f'Total acumulado por raça ({anos.iloc[0]}–{anos.iloc[-1]})')
-ax_acumulado.set_xlabel('Raça')
-ax_acumulado.set_ylabel('Total acumulado de casos')
-ax_acumulado.tick_params(axis='x', labelrotation=25)
-ax_acumulado.yaxis.set_major_formatter(FuncFormatter(lambda valor, _: f'{valor:,.0f}'.replace(',', '.')))
-ax_acumulado.grid(axis='y', linestyle='--', alpha=0.4)
-fig_acumulado.tight_layout()
-fig_acumulado.savefig(pasta_saida / 'grafico_total_acumulado_por_raca.png', dpi=150)
+ranking = pd.DataFrame({
+    'Raça': categorias,
+    'Casos acumulados': totais_por_raca.values,
+}).sort_values('Casos acumulados', ascending=True)
 
-plt.show()
+pasta_saida.mkdir(parents=True, exist_ok=True)
+fig_acumulado, ax_acumulado = plt.subplots(figsize=(12, 7))
+cores_por_raca = dict(zip(categorias, cores[:len(categorias)]))
+barras_acumulado = ax_acumulado.barh(
+    ranking['Raça'],
+    ranking['Casos acumulados'],
+    color=[cores_por_raca[raca] for raca in ranking['Raça']],
+)
+rotulos_acumulados = [
+    f'{valor:,.0f}'.replace(',', '.')
+    for valor in ranking['Casos acumulados']
+]
+ax_acumulado.bar_label(barras_acumulado, labels=rotulos_acumulados, padding=4)
+ax_acumulado.set_title(
+    f'Ranking de casos acumulados por raça ({anos.iloc[0]}–{anos.iloc[-1]})'
+)
+ax_acumulado.set_xlabel('Total acumulado de casos')
+ax_acumulado.set_ylabel('Raça')
+ax_acumulado.xaxis.set_major_formatter(
+    FuncFormatter(lambda valor, _: f'{valor:,.0f}'.replace(',', '.'))
+)
+ax_acumulado.grid(axis='x', linestyle='--', alpha=0.4)
+fig_acumulado.tight_layout()
+fig_acumulado.savefig(
+    pasta_saida / 'ranking_casos_acumulados_por_raca.png',
+    dpi=150,
+    bbox_inches='tight',
+)
+plt.close(fig_acumulado)
